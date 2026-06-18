@@ -1,0 +1,135 @@
+schema {
+  query: ProductQueries
+  mutation: ProductMutations
+}
+
+"Read-only product catalog queries."
+type ProductQueries {
+  "Gets one product by its stable identifier."
+  product("The product identifier." id: Int!): Product @cost(weight: "10")
+  "Gets a one-based page of products ordered by name."
+  products(
+    "The one-based page number."
+    pageNumber: Int!
+    "The number of products to return in the page."
+    pageSize: Int!
+  ): PagedResultOfProduct! @cost(weight: "10")
+}
+
+"Product catalog commands."
+type ProductMutations {
+  "Creates a product and returns the created product. This mutation is not idempotent."
+  createProduct("The product creation input." input: CreateProductInput!): CreateProductPayload!
+    @cost(weight: "10")
+  "Creates a product export and returns download metadata. This mutation is not idempotent."
+  requestProductExport(
+    "The product export request input."
+    input: RequestProductExportInput!
+  ): RequestExportPayload! @cost(weight: "10")
+}
+
+"A category that groups products."
+type Category {
+  "The stable category identifier."
+  id: Int!
+  "The category display name."
+  name: String!
+}
+
+"Payload returned after a product is created."
+type CreateProductPayload {
+  "The created product."
+  product: Product!
+}
+
+"A one-based page of products with total count metadata."
+type PagedResultOfProduct {
+  "The products in the requested page."
+  items: [Product!]!
+  "The one-based page number returned."
+  pageNumber: Int!
+  "The requested number of products per page."
+  pageSize: Int!
+  "The total number of products available before paging."
+  totalCount: Int!
+}
+
+"A product exposed by the sample GraphQL data service."
+type Product {
+  "The stable product identifier."
+  id: Int!
+  "The product display name."
+  name: String!
+  "Optional product details for client display."
+  description: String
+  "The product unit price in the configured catalog currency."
+  unitPrice: Decimal!
+  "The available stock quantity."
+  stockQuantity: Int!
+  "The UTC timestamp when the product was created."
+  createdUtc: DateTime!
+  "The category that contains this product."
+  category: Category @cost(weight: "10")
+}
+
+"Metadata returned after an export is requested."
+type RequestExportPayload {
+  "Opaque identifier for the generated export."
+  exportId: String!
+  "The export status."
+  status: String!
+  "The same-service download URL when the export is ready."
+  downloadUrl: String
+  "The UTC timestamp when the export expires."
+  expiresUtc: DateTime!
+}
+
+"Input required to create a product."
+input CreateProductInput {
+  "The category identifier for the new product."
+  categoryId: Int!
+  "The product display name."
+  name: String!
+  "Optional product details for client display."
+  description: String
+  "The product unit price in the configured catalog currency."
+  unitPrice: Decimal!
+  "The initial available stock quantity."
+  stockQuantity: Int!
+}
+
+"Input required to request a product export."
+input RequestProductExportInput {
+  "The export file format."
+  format: ExportFormat!
+  "Optional category identifier used to filter exported products."
+  categoryId: Int
+}
+
+"Supported product export file formats."
+enum ExportFormat {
+  "Microsoft Excel Open XML workbook format."
+  EXCEL
+  "Comma-separated values text format."
+  CSV
+}
+
+"The `DateTime` scalar type represents a date and time with time zone offset information."
+scalar DateTime
+  @specifiedBy(url: "https://scalars.graphql.org/chillicream/date-time.html")
+
+"The `Decimal` scalar type represents a decimal floating-point number with high precision."
+scalar Decimal
+  @specifiedBy(url: "https://scalars.graphql.org/chillicream/decimal.html")
+
+"The purpose of the `cost` directive is to define a `weight` for GraphQL types, fields, and arguments. Static analysis can use these weights when calculating the overall cost of a query or response."
+directive @cost(
+  "The `weight` argument defines what value to add to the overall cost for every appearance, or possible appearance, of a type, field, argument, etc."
+  weight: String!
+) on
+  | SCALAR
+  | OBJECT
+  | FIELD_DEFINITION
+  | ARGUMENT_DEFINITION
+  | ENUM
+  | INPUT_FIELD_DEFINITION

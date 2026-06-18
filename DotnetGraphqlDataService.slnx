@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GraphqlDataService/GraphqlDataService.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GraphqlDataService.Tests/GraphqlDataService.Tests.csproj" />
+  </Folder>
+</Solution>
